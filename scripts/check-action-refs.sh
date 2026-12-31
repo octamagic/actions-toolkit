@@ -12,7 +12,7 @@
 #
 # Refs to this repo are skipped — `@v1` legitimately does not exist until the first release.
 #
-# Usage: scripts/check-action-refs.sh        (needs `gh` authenticated)
+# Usage: scripts/check-action-refs.sh        (needs `gh` authenticated for refs that are commit SHAs)
 
 set -euo pipefail
 
@@ -29,34 +29,29 @@ refs="$(grep -rhoE 'uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[A-Za-z0-9
         | grep -v "^${SELF_REPO}" \
         | sort -u)"
 
-# Prints `found`, `absent` or `error`. Only a 404 (or 422, for a commit) proves that a ref is absent;
-# a rate limit or an outage says nothing about it, so those are retried instead.
-lookup() {
-  local path="$1" attempt output
-  for attempt in 1 2 3 4; do
-    if output="$(gh api "$path" 2>&1)"; then
-      echo found
-      return
-    fi
-    case "$output" in
-      *'HTTP 404'* | *'HTTP 422'*) echo absent; return ;;
-    esac
-    [ "$attempt" -eq 4 ] || sleep "$(( attempt * ${RETRY_SECONDS:-3} ))"
-  done
-  echo "$output" >&2
-  echo error
-}
-
-# Looks for a ref as a tag, then a branch, then (for a full SHA, which has no ref) a commit.
+# Prints `found`, `absent` or `error`.
+#
+# Asks git rather than the API: an organization with an IP allow list, such as aquasecurity,
+# refuses API calls that carry a token from a runner, even for its public repos. Anonymous git
+# reads still work, just as they do when the runner downloads the action.
 resolve() {
-  local owner_repo="$1" ref="$2" result
-  local -a paths=("git/ref/tags/${ref}" "git/ref/heads/${ref}")
-  [ "${#ref}" -ne 40 ] || paths+=("commits/${ref}")
-  for path in "${paths[@]}"; do
-    result="$(lookup "repos/${owner_repo}/${path}")"
-    [ "$result" = absent ] || { echo "$result"; return; }
+  local owner_repo="$1" ref="$2" attempt status
+  # A full commit SHA has no ref to list, so it needs the API.
+  if [ "${#ref}" -eq 40 ]; then
+    if gh api "repos/${owner_repo}/commits/${ref}" > /dev/null; then echo found; else echo error; fi
+    return
+  fi
+  for attempt in 1 2 3; do
+    status=0
+    GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote --exit-code \
+      "https://github.com/${owner_repo}.git" "refs/tags/${ref}" "refs/heads/${ref}" > /dev/null || status=$?
+    case "$status" in
+      0) echo found; return ;;
+      2) echo absent; return ;; # git's own code for "the repo answered, and has no such ref"
+    esac
+    [ "$attempt" -eq 3 ] || sleep "$(( attempt * ${RETRY_SECONDS:-3} ))"
   done
-  echo absent
+  echo error
 }
 
 total=0
@@ -81,7 +76,7 @@ while IFS= read -r use; do
       ;;
     *)
       printf '  UNKNOWN  %s\n' "$use"
-      echo "::error title=Could not check action ref::GitHub kept failing while looking up ${use}. The ref may be fine; re-run the job."
+      echo "::error title=Could not check action ref::Looking up ${use} failed; the reason is in the log above. The ref itself may be fine."
       unknown=$(( unknown + 1 ))
       ;;
   esac
