@@ -164,6 +164,9 @@ jobs:
           node-version: '22'
           working-directory: tests/fixtures/node-pnpm
           install: 'false'
+          # Nothing is installed, so there is no pnpm store to save, and setup-node fails
+          # the job over that whenever no earlier cache exists.
+          cache: 'false'
 
       - name: Assert setup-node
         env:
