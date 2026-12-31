@@ -79,6 +79,13 @@ on:
         type: string
         required: false
         default: ''
+      immutable-tags:
+        description: |
+          'true to publish only tags that never move (`sha-…` and full versions). Needed when
+          the registry refuses to overwrite a tag, such as ECR with immutable tags.'
+        type: boolean
+        required: false
+        default: false
       cache:
         description: 'gha | registry | none'
         type: string
@@ -225,6 +232,7 @@ jobs:
           build-args: ${{ inputs.build-args }}
           push: 'false'
           extra-tags: ${{ inputs.extra-tags }}
+          immutable-tags: ${{ inputs.immutable-tags }}
           cache: ${{ inputs.cache }}
 
       - name: Scan the image
@@ -252,6 +260,7 @@ jobs:
           build-args: ${{ inputs.build-args }}
           push: ${{ inputs.push }}
           extra-tags: ${{ inputs.extra-tags }}
+          immutable-tags: ${{ inputs.immutable-tags }}
           cache: ${{ inputs.cache }}
           provenance: ${{ inputs.provenance }}
           sbom: ${{ inputs.sbom }}

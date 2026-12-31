@@ -69,6 +69,13 @@ inputs:
     description: Additional docker/metadata-action `tags:` rules appended to the defaults.
     required: false
     default: ''
+  immutable-tags:
+    description: |
+      'true' to leave out tags that move between builds (`latest`, the branch name, `pr-N`,
+      `1.4`, `1`). Needed for registries that refuse to overwrite a tag, such as ECR with
+      immutable tags.
+    required: false
+    default: 'false'
   labels:
     description: Additional newline-separated OCI labels.
     required: false
@@ -125,6 +132,7 @@ runs:
         REPO_OWNER: ${{ github.repository_owner }}
         EXPLICIT_TAGS: ${{ inputs.tags }}
         EXTRA_TAGS: ${{ inputs.extra-tags }}
+        IMMUTABLE_TAGS: ${{ inputs.immutable-tags }}
       run: |
         set -euo pipefail
 
@@ -179,6 +187,10 @@ runs:
           )"
           # Strip the heredoc's leading indentation.
           tag_rules="$(printf '%s\n' "$tag_rules" | sed 's/^[[:space:]]*//')"
+          if [ "$IMMUTABLE_TAGS" = "true" ]; then
+            # Only tags that name one build for good: the second push of a moving tag would fail.
+            tag_rules="$(printf '%s\n' 'type=semver,pattern={{version}}' 'type=sha,format=short,prefix=sha-')"
+          fi
           if [ -n "$EXTRA_TAGS" ]; then
             tag_rules="$tag_rules"$'\n'"$EXTRA_TAGS"
           fi
