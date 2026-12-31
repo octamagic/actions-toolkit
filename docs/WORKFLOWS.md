@@ -743,6 +743,7 @@ Usage:
 | `build-args` | `string` | no | `""` | Newline-separated `KEY=value` build arguments. Never secrets. |
 | `push` | `boolean` | no | `true` | 'true to push. Callers normally set this to `github.event_name != ''pull_request''` so PRs validate the build without publishing.' |
 | `extra-tags` | `string` | no | `""` | Extra docker/metadata-action tag rules. |
+| `immutable-tags` | `boolean` | no | `false` | 'true to publish only tags that never move (`sha-…` and full versions). Needed when the registry refuses to overwrite a tag, such as ECR with immutable tags.' |
 | `cache` | `string` | no | `gha` | gha \| registry \| none |
 | `provenance` | `boolean` | no | `false` | true to attach SLSA build provenance. |
 | `sbom` | `boolean` | no | `false` | true to attach an SBOM. |

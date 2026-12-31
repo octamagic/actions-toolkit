@@ -43,6 +43,7 @@ Caching uses GitHub Actions cache by default, which needs no extra infrastructur
 | `push` | no | `true` | true to push, false to build only (the right default for PR validation). |
 | `tags` | no | `""` | Explicit newline-separated full tags. Overrides the generated tag set. |
 | `extra-tags` | no | `""` | Additional docker/metadata-action `tags:` rules appended to the defaults. |
+| `immutable-tags` | no | `false` | 'true' to leave out tags that move between builds (`latest`, the branch name, `pr-N`, `1.4`, `1`). Needed for registries that refuse to overwrite a tag, such as ECR with immutable tags. |
 | `labels` | no | `""` | Additional newline-separated OCI labels. |
 | `cache` | no | `gha` | gha \| registry \| none |
 | `provenance` | no | `false` | true to attach SLSA build provenance to the pushed image. |
