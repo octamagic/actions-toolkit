@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/octamagic/actions-toolkit/compare/v1.0.0...v1.0.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** look up action refs with git, which IP allow lists do not block ([8bec340](https://github.com/octamagic/actions-toolkit/commit/8bec340b11c8459594d2b54b77452e17ead60925))
+* **ci:** stop failing on GitHub hiccups and a cold pnpm cache ([7adce4a](https://github.com/octamagic/actions-toolkit/commit/7adce4a450c9b3e157cc0d73653fe4b721008d26))
+
 ## [1.0.0](https://github.com/patrickisgreat/actions-toolkit/compare/v0.2.0...v1.0.0) (2026-10-08)
 
 
